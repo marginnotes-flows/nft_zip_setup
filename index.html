@@ -155,7 +155,7 @@ function api(method,params,body){
   else u+=(u.indexOf('?')<0?'?':'&')+q.toString();
   return fetch(u,opt).then(function(r){return r.json()}).then(function(j){
     if(!j.ok&&j.error==='auth')throw new Error('비밀번호가 맞지 않아요');
-    if(!j.ok&&!j.results)throw new Error(j.error||'서버 오류');
+    if(!j.ok&&!j.results){var er=new Error(j.error||'서버 오류');er.tab=j.tab;throw er}
     return j});
 }
 function setOnline(ok,msg){online=ok;lastErr=ok?'':(msg||'');updateStatus()}
@@ -294,6 +294,37 @@ function LIST(id,arr,unit,o){
     var body=h('div',{class:'body'});o.body(it,i).forEach(function(k){if(k)body.appendChild(k)});d.appendChild(body);box.appendChild(d)});
   if(!o.noAdd)box.appendChild(h('button',{class:'btn add',text:o.addText||'+ 추가',onclick:function(){arr.push(o.make());touch(unit);re(arr.length-1)}}));
   return box}
+function SHEETIMP(kind,u,o,key,defTab,cats){
+  var tab=h('input',{type:'text'});tab.value=defTab;
+  var mode=h('select',{},[h('option',{value:'add',text:'추가 (이미 있는 책은 건너뜀)'}),h('option',{value:'replace',text:'전체 교체'})]);
+  var kf=function(b){return kind==='today'?((b.pid||b.isbn||b.t)+'|'+(b.date||'')):(b.pid||b.isbn||b.t)};
+  var btn=h('button',{type:'button',class:'btn',text:'시트에서 불러오기',onclick:function(){
+    if(!cfg.url){toast('설정(⚙)에서 서버 연결을 먼저 해주세요');return}
+    btn.disabled=true;
+    api('GET',{action:'sheet',kind:kind,tab:tab.value.trim()}).then(function(r){
+      btn.disabled=false;var rows=r.rows;
+      if(!rows.length){toast('"'+r.tab+'" 탭에 불러올 책이 없어요');return}
+      if(mode.value==='replace'){if(!confirm('현재 목록 '+o[key].length+'권을 지우고 시트의 '+rows.length+'권으로 바꿀까요?'))return;o[key]=rows}
+      else{var have={};o[key].forEach(function(b){have[kf(b)]=1});var add=rows.filter(function(b){return !have[kf(b)]});
+        add.forEach(function(b){o[key].push(b)});rows=add}
+      if(cats){var nc=[];rows.forEach(function(b){if(b.cat&&o.cats.indexOf(b.cat)<0&&nc.indexOf(b.cat)<0)nc.push(b.cat)});if(nc.length){o.cats=o.cats.concat(nc)}}
+      touch(u);OPEN[key]=-1;renderPanel(true);toast(rows.length+'권을 불러왔어요'+(r.skipped?' (제목 없는 '+r.skipped+'줄 제외)':'')+' · 저장은 따로 눌러주세요');
+    }).catch(function(e){btn.disabled=false;toast(e.message==='no_sheet'?'시트에 "'+(e.tab||tab.value)+'" 탭이 없어요':e.message==='no_title_col'?'맨 윗줄에 "제목" 열이 있어야 해요':e.message==='unknown_action'?'Apps Script를 새 Code.gs로 다시 배포해주세요':'불러오기 실패: '+e.message)})}});
+  return h('div',{},[S3('구글 시트에서 불러오기'),h('p',{class:'note',text:'같은 구글 시트의 탭에 정리해둔 책을 가져와요. 맨 윗줄은 열 이름이에요.'}),R(h('label',{class:'f'},[h('span',{text:'시트 탭 이름'}),tab]),h('label',{class:'f'},[h('span',{text:'가져오는 방식'}),mode])),btn])}
+function CARDIMP(kind,u,o,defTab){
+  var tab=h('input',{type:'text'});tab.value=defTab;
+  var mode=h('select',{},[h('option',{value:'add',text:'추가 (같은 제목은 건너뜀)'}),h('option',{value:'replace',text:'전체 교체'})]);
+  var btn=h('button',{type:'button',class:'btn',text:'시트에서 불러오기',onclick:function(){
+    if(!cfg.url){toast('설정(⚙)에서 서버 연결을 먼저 해주세요');return}
+    btn.disabled=true;
+    api('GET',{action:'sheet',kind:kind,tab:tab.value.trim()}).then(function(r){
+      btn.disabled=false;var n=r.feat.length+r.minis.length;
+      if(!n){toast('"'+r.tab+'" 탭에 불러올 카드가 없어요');return}
+      if(mode.value==='replace'){if(!confirm('현재 큰 카드 '+o.feat.length+'개·작은 카드 '+o.minis.length+'개를 지우고 시트 내용으로 바꿀까요?'))return;o.feat=r.feat;o.minis=r.minis}
+      else{[['feat',r.feat],['minis',r.minis]].forEach(function(p){var have={};o[p[0]].forEach(function(b){have[b.t]=1});p[1].forEach(function(b){if(!have[b.t]){o[p[0]].push(b);have[b.t]=1}})})}
+      touch(u);OPEN[dev+'.yf']=-1;OPEN[dev+'.ym']=-1;OPEN[dev+'.gf']=-1;OPEN[dev+'.gm']=-1;renderPanel(true);toast('큰 카드 '+r.feat.length+'개 · 작은 카드 '+r.minis.length+'개를 불러왔어요'+(r.skipped?' (제목 없는 '+r.skipped+'줄 제외)':'')+' · 저장은 따로 눌러주세요');
+    }).catch(function(e){btn.disabled=false;toast(e.message==='no_sheet'?'시트에 "'+(e.tab||tab.value)+'" 탭이 없어요':e.message==='no_title_col'?'맨 윗줄에 "제목" 열이 있어야 해요':e.message==='unknown_action'?'Apps Script를 새 Code.gs로 다시 배포해주세요':'불러오기 실패: '+e.message)})}});
+  return h('div',{},[S3('구글 시트에서 불러오기'),h('p',{class:'note',text:'열: 구분(큰카드/작은카드) · 제목 · 설명 · 링크 · 링크 문구 · 이미지(여러 장은 줄바꿈) · 본문 · 유의사항(줄바꿈) · 한마디. 구분을 비워두면 본문이 있을 때 큰 카드로 봐요.'}),R(h('label',{class:'f'},[h('span',{text:'시트 탭 이름'}),tab]),h('label',{class:'f'},[h('span',{text:'가져오는 방식'}),mode])),btn])}
 function HEAD(hd,u){return h('div',{},[R(F('이모지',hd,'emoji',u),F('윗첨자(예: TEAM)',hd,'sup',u)),F('제목',hd,'title',u),F('강조할 글자',hd,'hl',u,{hint:'제목 안에서 형광펜이 칠해질 부분을 그대로 적어주세요'}),F('부제',hd,'sub',u,{area:1,rows:3,hint:'줄바꿈이 그대로 반영돼요'})])}
 
 /* ---------- 영역별 편집기 ---------- */
@@ -306,9 +337,9 @@ var ED={
     LIST(d+'.md',o.mds,u,{title:function(m){return (m.f||'')+' · '+(m.n||'')},make:function(){return {f:'',n:'○○○ MD',tag:'',intro:'',img:'',btn:'알아가기',likes:likesDefault()}},addText:'+ MD 카드 추가',body:function(m,i){return [R(F('분야',m,'f',u),F('이름',m,'n',u)),F('뒷면 상단 태그',m,'tag',u),F('한 줄 소개',m,'intro',u,{area:1,rows:2}),F('사진 주소',m,'img',u),F('앞면 버튼 문구',m,'btn',u),S3('뒷면(알아가기) 항목'),
       LIST(d+'.likes'+i,m.likes,u,{title:function(p){return p[0]},make:function(){return ['','']},addText:'+ 항목 추가',body:function(p){return [R(F('항목명',p,0,u),F('내용',p,1,u))]}})]}}),
     S3('독자 모집 카드'),R(F('이모지',o.rec,'emoji',u),F('배지',o.rec,'badge',u)),F('제목',o.rec,'title',u),F('설명',o.rec,'intro',u,{area:1,rows:2}),F('버튼 문구',o.rec,'btn',u)]},
-  year:function(d){var u=d+'/year',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),S3('큰 카드'),FEAT(o,u,d+'.yf'),S3('작은 카드'),MINI(o,u,d+'.ym')]},
-  goods:function(d){var u=d+'/goods',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),S3('큰 카드'),FEAT(o,u,d+'.gf'),S3('작은 카드'),MINI(o,u,d+'.gm')]},
-  read:function(d){var u=d+'/read',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),S3('책 목록'),
+  year:function(d){var u=d+'/year',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),CARDIMP('year',u,o,'업무일지'),S3('큰 카드'),FEAT(o,u,d+'.yf'),S3('작은 카드'),MINI(o,u,d+'.ym')]},
+  goods:function(d){var u=d+'/goods',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),CARDIMP('goods',u,o,'굿즈'),S3('큰 카드'),FEAT(o,u,d+'.gf'),S3('작은 카드'),MINI(o,u,d+'.gm')]},
+  read:function(d){var u=d+'/read',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),SHEETIMP('read',u,o,'items','지금읽는중',false),S3('책 목록'),
     LIST(d+'.rd',o.items,u,{title:function(b){return b.t},make:function(){return {t:'',pid:'',isbn:'',img:'',author:'',publisher:'',by:'○○○ MD 추천',desc:''}},addText:'+ 책 추가',body:function(b){return [F('책 제목',b,'t',u),R(F('상품 ID(S0002…)',b,'pid',u),F('ISBN',b,'isbn',u)),F('표지 주소',b,'img',u,{hint:'비워두면 ISBN으로 교보 표지를 불러와요'}),R(F('저자',b,'author',u),F('출판사',b,'publisher',u)),F('추천인',b,'by',u),F('서평',b,'desc',u,{area:1,rows:7})]}})]},
   today:function(d){var u=d+'/today',o=U[u];
     var cats=h('input',{type:'text'});cats.value=o.cats.join(', ');cats.addEventListener('input',function(){o.cats=cats.value.split(',').map(function(s){return s.trim()}).filter(Boolean);touch(u)});
@@ -317,6 +348,7 @@ var ED={
       S3('여러 권 한 번에 추가'),h('p',{class:'note',text:'열 순서: 상품ID · ISBN · 제목 · 저자 · 출판사 · 분야 · 날짜(2026-12-16) · 한줄소개 · 본문'}),bulk,
       h('div',{class:'row',style:'margin:6px 0 10px'},[h('button',{class:'btn',text:'붙여넣은 내용 추가',onclick:function(){var n=0;bulk.value.split('\n').forEach(function(ln){if(!ln.trim())return;var c=ln.split('\t');if(/제목/.test(c[2]||'')&&/상품|ISBN/i.test(c[0]+c[1]))return;o.books.unshift({pid:(c[0]||'').trim(),isbn:(c[1]||'').trim(),t:(c[2]||'').trim(),author:(c[3]||'').trim(),publisher:(c[4]||'').trim(),cat:(c[5]||'').trim(),date:(c[6]||'').trim(),one:(c[7]||'').trim(),body:(c[8]||'').trim()});n++});if(!n){toast('추가할 줄이 없어요');return}touch(u);OPEN[d+'.tb']=0;toast(n+'권 추가했어요');renderPanel(true)}}),
         h('button',{class:'btn danger',text:'전체 삭제',onclick:function(){if(confirm('오늘의 책 '+o.books.length+'권을 모두 삭제할까요?')){o.books=[];touch(u);renderPanel(true)}}})]),
+      SHEETIMP('today',u,o,'books','오늘의책',true),
       S3('오늘의 책 목록 ('+o.books.length+'권)'),
       LIST(d+'.tb',o.books,u,{title:function(b){return '['+(b.cat||'-')+'] '+(b.t||'')},make:function(){return {pid:'',isbn:'',t:'',author:'',publisher:'',cat:(o.cats[0]||''),date:new Date().toISOString().slice(0,10),one:'',body:''}},addText:'+ 책 1권 추가',body:function(b){return [F('책 제목',b,'t',u),R(F('상품 ID',b,'pid',u),F('ISBN',b,'isbn',u)),R(F('저자',b,'author',u),F('출판사',b,'publisher',u)),R(F('분야',b,'cat',u),F('선정일',b,'date',u)),F('한 줄 소개',b,'one',u),F('본문(자세히 보기)',b,'body',u,{area:1,rows:5})]}})]},
   job:function(d){var u=d+'/job',o=U[u];return [S3('섹션 제목'),HEAD(o.header,u),S3('공고 카드'),F('배지',o,'badge',u),F('헤드라인',o,'headline',u),F('리드 문구',o,'lead',u,{area:1,rows:2}),
