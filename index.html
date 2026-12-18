@@ -171,6 +171,7 @@ function pullAll(quiet){
 }
 function saveServer(){
   if(!cfg.url){openSettings();return}
+  if(!cfg.editor){toast('설정(⚙)에서 내 이름을 먼저 골라주세요');openSettings();return}
   var units=Object.keys(dirty).filter(function(u){return !conflict[u]});
   if(!units.length){if(Object.keys(conflict).length)openConflicts();else toast('저장할 변경이 없어요');return}
   busy=true;updateStatus();
@@ -224,7 +225,7 @@ function modal(title,kids,acts){var b=$('#mbox');b.innerHTML='';b.appendChild(h(
 function closeModal(){$('#modal').hidden=true}
 $('#modal').addEventListener('mousedown',function(e){if(e.target===this)closeModal()});
 function openSettings(){
-  var u=h('input',{type:'text',placeholder:'https://script.google.com/macros/s/…/exec'}),k=h('input',{type:'text',placeholder:'Apps Script의 ADMIN_KEY'}),n=h('input',{type:'text',placeholder:'예: 지은'});
+  var u=h('input',{type:'text',placeholder:'https://script.google.com/macros/s/…/exec'}),k=h('input',{type:'text',placeholder:'Apps Script의 ADMIN_KEY'}),n=h('select',{});['최지은','한재국','한지수'].forEach(function(x){n.appendChild(h('option',{value:x,text:x}))});if(!cfg.editor)n.insertBefore(h('option',{value:'',text:'이름을 골라주세요'}),n.firstChild);
   u.value=cfg.url||'';k.value=cfg.key||'';n.value=cfg.editor||'';
   var st=h('p',{class:'note',text:'서버 주소를 비워두면 이 브라우저에만 저장되는 로컬 모드로 동작해요.'});
   modal('설정',[
