@@ -51,6 +51,7 @@ h3.s{font-size:12px;color:var(--sub);margin:16px 0 6px;font-weight:800;letter-sp
 .cf input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
 .cf span{flex:1;font-size:12px;color:var(--sub);font-weight:600}
 .cf input[type=text]{width:88px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:12px monospace}
+.presets{display:flex;gap:8px;margin-bottom:12px}.pst{flex:1;min-width:0;border:2px solid var(--line);background:#fff;border-radius:14px;padding:8px;text-align:left}.pst.on{border-color:var(--blue);background:var(--tint)}.pst b{display:block;font-size:12px;margin-bottom:5px}.pst .sw{display:flex;height:18px;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.08)}.pst .sw i{flex:1}.pst small{display:block;font-size:10px;color:var(--ter);margin-top:4px;line-height:1.3}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .secrow{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px}
 .secrow:hover{background:var(--bg)}
@@ -114,11 +115,16 @@ var TPL={"pc": "<!-- event pub1 -->\n<!-- event bn1 -->\n<!--\n  [PC] 비문학 
 var DEVMAP={web:'pc',mobile:'mo'};
 var SH=['sections','tokens'], DV=['type','hero','md','year','goods','read','today','job','footer'];
 var NAMES={hero:'히어로(상단)',md:'비문학을 소개합니다',year:'비문학의 업무 일지',goods:'비문학 사랑단을 위한 굿즈',read:'지금 읽는 중',today:'오늘의 책',job:'비문학, 모집 중!',footer:'푸터',type:'글자 크기',sections:'영역 순서',tokens:'컬러'};
-var TOKN={'blue':'포인트 파랑','blue-deep':'진한 파랑','blue-tint':'연한 파랑 배경','blue-mark':'형광펜','bg-soft':'연한 배경','ink':'본문 글자','ink-2':'보조 글자','ink-3':'흐린 글자','line':'선','hdrbg':'헤더 배경'};
+var TOKN={'blue':'포인트 컬러','blue-deep':'진한 포인트','blue-tint':'연한 포인트 배경','blue-mark':'형광펜','bg-soft':'연한 배경','ink':'본문 글자','ink-2':'보조 글자','ink-3':'흐린 글자','line':'선','hdrbg':'헤더 배경'};
+var PRESETS=[
+ {name:'1. 기본',note:'현재 블루',t:null},
+ {name:'2. 블루',note:'가이드 RB 기반',t:{'blue':'#4C73BD','blue-deep':'#2F4F8F','blue-tint':'#EEF2FA','blue-mark':'#FFE58F','bg-soft':'#F6F8FC','ink':'#14181F','ink-2':'#4A5160','ink-3':'#8B92A3','line':'#E2E8F4','hdrbg':'#5D84CD'}},
+ {name:'3. 오렌지',note:'가이드 OL 기반',t:{'blue':'#CC4A00','blue-deep':'#8A3200','blue-tint':'#FFF1E6','blue-mark':'#CEF1AB','bg-soft':'#FFF8F1','ink':'#1F1A16','ink-2':'#5A4F47','ink-3':'#978B82','line':'#F2E4D6','hdrbg':'#FF7520'}}
+];
 var CATS_DEFAULT=['인문','사회과학','역사','과학','예술'];
 var LS='bmh_admin_local_v1', LSC='bmh_admin_cfg_v1';
 
-var U={}, base={}, dirty={}, conflict={}, info={}, OPEN={}, UI={dm:false};
+var U={}, base={}, dirty={}, conflict={}, info={}, OPEN={}, UI={dm:true};
 var dev='web', sel='hero', cfg={url:'',key:'',editor:''}, busy=false, online=null, lastErr='';
 var $=function(s,r){return (r||document).querySelector(s)};
 function clone(x){return JSON.parse(JSON.stringify(x))}
@@ -334,9 +340,12 @@ function renderPanel(keep){
   dm.appendChild(S3('글자 크기 · '+(dev==='web'?'웹':'모바일')+' (px)'));
   dm.appendChild(h('div',{class:'grid2'},[F('캡션·작은 글씨',ty,'cap',tu,{num:1,min:9,max:40}),F('본문',ty,'body',tu,{num:1,min:10,max:40}),F('소제목·카드 제목',ty,'title',tu,{num:1,min:10,max:48}),F('섹션 대제목',ty,'head',tu,{num:1,min:12,max:64})]));
   dm.appendChild(S3('컬러 (웹·모바일 공통)'));
+  var cur=U['shared/tokens'],pr=h('div',{class:'presets'});
+  PRESETS.forEach(function(P){var t=P.t||defOf('shared/tokens'),same=Object.keys(t).every(function(k){return (cur[k]||'').toLowerCase()===t[k].toLowerCase()});
+    pr.appendChild(h('button',{type:'button',class:'pst'+(same?' on':''),onclick:function(){if(same)return;U['shared/tokens']=clone(t);touch('shared/tokens');renderPanel(true)}},[h('b',{text:P.name}),h('div',{class:'sw'},['hdrbg','blue','blue-deep','blue-tint','blue-mark'].map(function(k){return h('i',{style:'background:'+t[k]})})),h('small',{text:P.note})]))});
+  dm.appendChild(pr);
   Object.keys(TOKN).forEach(function(k){dm.appendChild(CF(TOKN[k],k))});
-  dm.appendChild(h('button',{class:'btn sm',text:'컬러 기본값으로',onclick:function(){U['shared/tokens']=defOf('shared/tokens');touch('shared/tokens');renderPanel(true)}}));
-  ctl.appendChild(dm);
+    ctl.appendChild(dm);
   /* 영역 관리 */
   var sc=h('div',{class:'card'},[h('h2',{text:'🧩 영역 관리'})]),secs=U['shared/sections'];
   secs.forEach(function(s,i){
