@@ -21,6 +21,8 @@ header.top h1 small{font-weight:500;color:var(--ter);margin-left:6px;font-size:1
 .btn{border:0;border-radius:12px;padding:8px 14px;font-weight:700;background:var(--tint);color:var(--deep)}
 .btn:hover{filter:brightness(.97)}
 .btn.pri{background:var(--blue);color:#fff}
+.quick{display:flex;gap:6px}
+a.btn{display:inline-block;text-decoration:none;line-height:normal}
 .btn.sm{padding:5px 10px;font-size:12px;border-radius:10px}
 .btn.danger{background:#fdeaed;color:var(--red)}
 .btn[disabled]{opacity:.45;cursor:default}
@@ -92,6 +94,7 @@ details.item>.body{padding:10px}
 <header class="top">
   <h1>비문학 MD 정상영업<small>관리도구</small></h1>
   <div class="devtabs" id="devtabs"><button data-d="web" class="on">웹 (PC)</button><button data-d="mobile">모바일</button></div>
+  <div class="quick" id="quick"><a class="btn" id="lkHist" target="_blank" rel="noopener noreferrer">히스토리</a><a class="btn" id="lkBo" target="_blank" rel="noopener noreferrer">BO 일반행사</a><a class="btn" id="lkFo" target="_blank" rel="noopener noreferrer">FO</a></div>
   <span class="sp"></span>
   <button class="chip" id="chip" title="연결 설정">로컬 모드</button>
   <button class="btn" id="bPull" title="서버에서 최신 내용 불러오기">새로고침</button>
@@ -125,7 +128,7 @@ var CATS_DEFAULT=['인문','사회과학','역사','과학','예술'];
 var LS='bmh_admin_local_v1', LSC='bmh_admin_cfg_v1';
 
 var U={}, base={}, dirty={}, conflict={}, info={}, OPEN={}, UI={dm:true};
-var dev='web', sel='hero', cfg={url:'',key:'',editor:''}, busy=false, online=null, lastErr='';
+var dev='web', sel='hero', cfg={url:'',key:'',editor:'',links:{}}, LINKS_DEF={hist:'https://docs.google.com/spreadsheets/d/1rUtDpaoAMiImtg5f5WWoKJgV4qGJOCNH6BS8c0vJxdM/edit?usp=sharing',bo:'https://event-admin.kyobobook.co.kr/event/eventTemplateAdd?sysMenuNum=145&evntId=245247',fo:'https://event.kyobobook.co.kr/detail/245247'}, busy=false, online=null, lastErr='';
 var $=function(s,r){return (r||document).querySelector(s)};
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function lget(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
@@ -146,7 +149,7 @@ function initState(){
   var loc=lget(LS)||{};
   allUnits().forEach(function(u){U[u]=(loc.U&&loc.U[u]!=null)?loc.U[u]:defOf(u)});
   base=loc.base||{};dirty=loc.dirty||{};info=loc.info||{};
-  cfg=Object.assign(cfg,lget(LSC)||{});
+  cfg=Object.assign(cfg,lget(LSC)||{});if(!cfg.links)cfg.links={};applyLinks();
   fixHdr();
 }
 var pt;function persist(){clearTimeout(pt);pt=setTimeout(function(){try{localStorage.setItem(LS,JSON.stringify({U:U,base:base,dirty:dirty,info:info}))}catch(e){}},400)}
@@ -221,6 +224,8 @@ function poll(){
 setInterval(poll,20000);
 
 /* ---------- 상태 표시 ---------- */
+function linkOf(k){var v=(cfg.links&&cfg.links[k])||'';return v||LINKS_DEF[k]}
+function applyLinks(){[['lkHist','hist'],['lkBo','bo'],['lkFo','fo']].forEach(function(x){var a=document.getElementById(x[0]);if(a)a.href=linkOf(x[1])})}
 function updateStatus(){
   var c=$('#chip'),nd=Object.keys(dirty).length,nc=Object.keys(conflict).length;
   c.className='chip';
@@ -240,15 +245,20 @@ $('#modal').addEventListener('mousedown',function(e){if(e.target===this)closeMod
 function openSettings(){
   var u=h('input',{type:'text',placeholder:'https://script.google.com/macros/s/…/exec'}),k=h('input',{type:'text',placeholder:'Apps Script의 ADMIN_KEY'}),n=h('select',{});['최지은','한재국','한지수'].forEach(function(x){n.appendChild(h('option',{value:x,text:x}))});if(!cfg.editor)n.insertBefore(h('option',{value:'',text:'이름을 골라주세요'}),n.firstChild);
   u.value=cfg.url||'';k.value=cfg.key||'';n.value=cfg.editor||'';
+  var L=cfg.links||{},lh=h('input',{type:'text'}),lb=h('input',{type:'text'}),lf=h('input',{type:'text'});lh.value=L.hist||LINKS_DEF.hist;lb.value=L.bo||LINKS_DEF.bo;lf.value=L.fo||LINKS_DEF.fo;
+  function mk(){return {url:u.value.trim(),key:k.value.trim(),editor:n.value.trim(),links:{hist:lh.value.trim(),bo:lb.value.trim(),fo:lf.value.trim()}}}
   var st=h('p',{class:'note',text:'서버 주소를 비워두면 이 브라우저에만 저장되는 로컬 모드로 동작해요.'});
   modal('설정',[
     h('label',{class:'f'},[h('span',{text:'Apps Script 웹 앱 URL'}),u]),
     h('label',{class:'f'},[h('span',{text:'팀 비밀번호 (ADMIN_KEY)'}),k]),
-    h('label',{class:'f'},[h('span',{text:'내 이름 (저장 기록에 남아요)'}),n]),st
+    h('label',{class:'f'},[h('span',{text:'내 이름 (저장 기록에 남아요)'}),n]),
+    h('label',{class:'f'},[h('span',{text:'상단 버튼 링크 · 히스토리'}),lh]),
+    h('label',{class:'f'},[h('span',{text:'상단 버튼 링크 · BO 일반행사'}),lb]),
+    h('label',{class:'f'},[h('span',{text:'상단 버튼 링크 · FO'}),lf]),st
   ],[
-    h('button',{class:'btn',text:'연결 테스트',onclick:function(){var old=Object.assign({},cfg);cfg={url:u.value.trim(),key:k.value.trim(),editor:n.value.trim()};st.textContent='확인 중…';api('GET',{action:'ping'}).then(function(){st.textContent='연결 성공!'}).catch(function(e){st.textContent='연결 실패: '+e.message}).then(function(){cfg=old})}}),
+    h('button',{class:'btn',text:'연결 테스트',onclick:function(){var old=Object.assign({},cfg);cfg=mk();st.textContent='확인 중…';api('GET',{action:'ping'}).then(function(){st.textContent='연결 성공!'}).catch(function(e){st.textContent='연결 실패: '+e.message}).then(function(){cfg=old})}}),
     h('button',{class:'btn',text:'닫기',onclick:closeModal}),
-    h('button',{class:'btn pri',text:'저장',onclick:function(){cfg={url:u.value.trim(),key:k.value.trim(),editor:n.value.trim()};try{localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}closeModal();online=null;updateStatus();if(cfg.url)pullAll();renderPanel(true)}})
+    h('button',{class:'btn pri',text:'저장',onclick:function(){cfg=mk();applyLinks();try{localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}closeModal();online=null;updateStatus();if(cfg.url)pullAll();renderPanel(true)}})
   ]);
 }
 function openConflicts(){
