@@ -446,7 +446,12 @@ function renderPanel(keep){
   Object.keys(TOKN).forEach(function(k){dm.appendChild(CF(TOKN[k],k))});
     ctl.appendChild(dm);
   /* 영역 관리 */
-  var sc=h('div',{class:'card'},[h('h2',{text:'🧩 영역 관리'})]),secs=U['shared/sections'];
+  var oth=dev==='web'?'mobile':'web',othN=oth==='web'?'PC':'모바일',curN=dev==='web'?'PC':'모바일';
+  var sc=h('div',{class:'card'},[h('div',{class:'edhead'},[h('h2',{text:'🧩 영역 관리'}),
+    h('button',{type:'button',class:'btn sm',text:'전체 영역 '+othN+'에 적용',title:curN+' 내용을 '+othN+' 화면에 복사',onclick:function(){
+      if(!confirm(curN+'의 전체 영역 내용을 '+othN+'에 덮어쓸까요?'))return;
+      DV.forEach(function(k){if(k==='type')return;var s=dev+'/'+k,d=oth+'/'+k,c=clone(U[s]);if(k==='hero'&&U[d]&&U[d].hdr)c.hdr=U[d].hdr;U[d]=c;touch(d)});
+      toast(othN+'에 전체 적용 · 저장은 따로 클릭');renderPanel(true)}})])]),secs=U['shared/sections'];
   secs.forEach(function(s,i){
     var cb=h('input',{type:'checkbox'});cb.checked=s.on;cb.addEventListener('change',function(){s.on=cb.checked;touch('shared/sections');renderPanel(true)});
     var row=h('div',{class:'secrow'+(sel===s.id?' sel':'')+(s.on?'':' off')},[cb,h('span',{class:'nm',text:NAMES[s.id]}),h('span',{class:'ib'},[
