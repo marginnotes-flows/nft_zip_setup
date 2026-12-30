@@ -72,12 +72,14 @@ h3.s{font-size:12px;color:var(--sub);margin:16px 0 6px;font-weight:800;letter-sp
 .secrow .nm{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .secrow.off .nm{color:var(--ter);text-decoration:line-through}
 .ib{display:inline-flex;gap:3px;margin-left:auto}
-.ib button,.mini{border:0;width:24px;height:24px;border-radius:50%;background:var(--bg);color:var(--sub);font-size:11px;line-height:1;padding:0}
+.ib button{border:0;width:24px;height:24px;border-radius:50%;background:var(--bg);color:var(--sub);font-size:11px;line-height:1;padding:0}
 .ib button:disabled{opacity:.3;cursor:default}
 .ib button:hover:not(:disabled){background:var(--tint);color:var(--deep)}
 .edhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .edhead h2{margin:0;font-size:15px;font-weight:800;flex:1;min-width:120px}
-.meta{font-size:11px;color:var(--ter);margin:-4px 0 10px}
+.meta{font-size:11px;color:var(--ter);margin:0}
+.metarow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
+#edcard .edhead{justify-content:space-between}
 .list{margin-bottom:8px}
 details.item{border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:#fff}
 details.item>summary{display:flex;align-items:center;gap:6px;padding:7px 8px;cursor:pointer;list-style:none;font-size:13px}
@@ -135,7 +137,6 @@ var PRESETS=[
  {name:'2. 블루',note:'가이드 RB 기반',t:{'blue':'#4C73BD','blue-deep':'#2F4F8F','blue-tint':'#EEF2FA','blue-mark':'#FFE58F','bg-soft':'#F6F8FC','ink':'#14181F','ink-2':'#4A5160','ink-3':'#8B92A3','line':'#E2E8F4','hdrbg':'#5D84CD'}},
  {name:'3. 오렌지',note:'가이드 OL 기반',t:{'blue':'#CC4A00','blue-deep':'#8A3200','blue-tint':'#FFF1E6','blue-mark':'#CEF1AB','bg-soft':'#FFF8F1','ink':'#1F1A16','ink-2':'#5A4F47','ink-3':'#978B82','line':'#F2E4D6','hdrbg':'#FF7520'}}
 ];
-var CATS_DEFAULT=['인문','사회과학','역사','과학','예술'];
 var LS='bmh_admin_local_v1', LSC='bmh_admin_cfg_v1';
 
 var U={}, base={}, dirty={}, conflict={}, info={}, OPEN={}, UI={dm:true};
@@ -464,10 +465,8 @@ function renderPanel(keep){
   var u=dev+'/'+sel,ed=h('div',{class:'card',id:'edcard'});
   var other=dev==='web'?'mobile':'web';
   ed.appendChild(h('div',{class:'edhead'},[h('h2',{text:'✏️ '+NAMES[sel]+' · '+(dev==='web'?'웹':'모바일')}),
-    h('button',{class:'btn sm',text:'이력',onclick:function(){openHistory(u)}}),
-    h('button',{class:'btn sm',text:'이 영역 '+(other==='web'?'웹':'모바일')+'에 적용',title:'현재 내용을 다른 기기 화면에 복사',onclick:function(){if(!confirm('이 영역 내용을 '+(other==='web'?'웹':'모바일')+' 화면에 덮어쓸까요?'))return;var c=clone(U[u]),t=other+'/'+sel;if(sel==='hero'){c.hdr=U[t].hdr}U[t]=c;touch(t);toast((other==='web'?'웹':'모바일')+'에 적용 (저장은 따로 클릭)')}}),
-    h('button',{class:'btn sm danger',text:'기본값',onclick:function(){if(!confirm('이 영역을 기본 내용으로 되돌릴까요?'))return;U[u]=defOf(u);touch(u);renderPanel(true)}})]));
-  var inf=info[u];ed.appendChild(h('div',{class:'meta',text:dirty[u]?'저장 안 한 변경 있음':(inf&&inf.at?'마지막 저장 '+(inf.by||'')+' · '+fmtT(inf.at):(cfg.url?'서버에 저장된 적 없음':''))}));
+    h('button',{class:'btn sm',text:'이 영역 '+(other==='web'?'웹':'모바일')+'에 적용',title:'현재 내용을 다른 기기 화면에 복사',onclick:function(){if(!confirm('이 영역 내용을 '+(other==='web'?'웹':'모바일')+' 화면에 덮어쓸까요?'))return;var c=clone(U[u]),t=other+'/'+sel;if(sel==='hero'){c.hdr=U[t].hdr}U[t]=c;touch(t);toast((other==='web'?'웹':'모바일')+'에 적용 (저장은 따로 클릭)')}})]));
+  var inf=info[u];ed.appendChild(h('div',{class:'metarow'},[h('span',{class:'meta',text:dirty[u]?'저장 안 한 변경 있음':(inf&&inf.at?'마지막 저장 '+(inf.by||'')+' · '+fmtT(inf.at):(cfg.url?'서버에 저장된 적 없음':''))}),h('button',{class:'btn sm',text:'저장 값으로 복원',onclick:function(){openHistory(u)}})]));
   ed.appendChild(secStyleBlock(sel));
   ED[sel](dev).forEach(function(k){if(k)ed.appendChild(k)});
   ctl.appendChild(ed);
